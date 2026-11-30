@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Catálogo de Películas</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1>Catálogo de Películas</h1>
+        <p class="sub">CRUD REST conectado al EPN Event Manager</p>
+      </div>
+      <div class="hub-links">
+        <a href="http://localhost:3000/events" target="_blank" rel="noopener">Hub: /events</a>
+        <a href="http://localhost:3000/stats" target="_blank" rel="noopener">Hub: /stats</a>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="card">
+        <h2 id="form-title">Nueva película</h2>
+        <form id="movie-form" novalidate>
+          <label>Título *
+            <input name="title" maxlength="150" required />
+          </label>
+          <label>Director
+            <input name="director" maxlength="100" />
+          </label>
+          <div class="row">
+            <label>Género
+              <input name="genre" maxlength="50" list="genres" />
+              <datalist id="genres">
+                <option>Acción</option><option>Comedia</option>
+                <option>Drama</option><option>Terror</option>
+                <option>Ciencia ficción</option><option>Animación</option>
+              </datalist>
+            </label>
+            <label>Año
+              <input name="year" type="number" min="1888" />
+            </label>
+            <label>Puntaje (0-10)
+              <input name="rating" type="number" min="0" max="10" step="0.1" />
+            </label>
+          </div>
+          <label>Sinopsis
+            <textarea name="synopsis" rows="3" maxlength="500"></textarea>
+          </label>
+          <p id="form-error" class="error" role="alert" hidden></p>
+          <div class="actions">
+            <button type="submit" id="save-btn">Guardar</button>
+            <button type="button" id="cancel-btn" class="ghost" hidden>Cancelar edición</button>
+          </div>
+        </form>
+
+        <h2>Actividad enviada al Hub</h2>
+        <ul id="activity" class="activity">
+          <li class="empty">Aún no se ha enviado ningún evento.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Buscar por título o director" />
+          <input id="genre-filter" type="search" placeholder="Género exacto" />
+          <button id="search-btn" type="button">Buscar</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Título</th><th>Director</th><th>Género</th>
+                <th>Año</th><th>Puntaje</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="movies-body"></tbody>
+          </table>
+        </div>
+        <p id="empty-msg" class="empty" hidden>No hay películas para mostrar.</p>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
