@@ -1,0 +1,18 @@
+{
+  "name": "crud-peliculas",
+  "version": "1.0.0",
+  "description": "CRUD REST de catalogo de peliculas conectado al EPN Event Manager",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
