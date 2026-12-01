@@ -16,9 +16,12 @@ desde el repositorio del grupo, en `http://localhost:3000`.
 
 ```bash
 npm install
-cp .env.example .env     # en PowerShell: Copy-Item .env.example .env
 npm start                # http://localhost:3001
 ```
+
+El archivo `.env` es opcional (sin él se usan los valores por defecto). Para
+crearlo: `cp .env.example .env` en Git Bash, o `Copy-Item .env.example .env`
+en PowerShell.
 
 Variables de entorno (`.env`):
 
@@ -28,7 +31,9 @@ Variables de entorno (`.env`):
 | `EVENT_MANAGER_URL` | `http://localhost:3000` | URL del Hub |
 
 La interfaz web queda en `http://localhost:3001`. La base de datos
-(`data/movies.sqlite`) se crea sola al arrancar.
+(`data/movies.sqlite`) se crea sola al arrancar y, si el catálogo está vacío,
+se cargan 5 películas de ejemplo con sus pósters (`public/img/seed`). Para
+volver a empezar de cero, detén el servidor y borra `data/movies.sqlite`.
 
 ## API REST
 
@@ -53,6 +58,12 @@ Cuerpo de una película:
   "synopsis": "Opcional"
 }
 ```
+
+El póster es opcional. Para enviarlo, usa `multipart/form-data` en `POST` y
+`PUT` con el campo `poster` (JPG, PNG o WEBP, hasta 2 MB); las imágenes se
+guardan en `public/uploads`. En `PUT`, `remove_poster=1` quita el póster y, si
+no se envía ninguno, se conserva el actual. El cuerpo JSON sigue funcionando
+cuando no hay imagen.
 
 Validaciones: `title` obligatorio (máx. 150), `director` (máx. 100),
 `genre` (máx. 50), `synopsis` (máx. 500), `year` entero entre 1888 y el año
