@@ -10,6 +10,9 @@ const emptyMsg = document.getElementById('empty-msg');
 const activity = document.getElementById('activity');
 const searchInput = document.getElementById('search');
 const genreInput = document.getElementById('genre-filter');
+const posterInput = document.getElementById('poster-input');
+const posterPreview = document.getElementById('poster-preview');
+const removePosterBox = document.getElementById('remove-poster-box');
 
 let editingId = null;
 
@@ -58,13 +61,22 @@ function stat(label, value) {
   return box;
 }
 
+function posterNode(movie) {
+  if (!movie.poster) return el('div', 'poster none', 'Sin póster');
+  const img = el('img', 'poster');
+  img.src = movie.poster;
+  img.alt = `Póster de ${movie.title}`;
+  img.loading = 'lazy';
+  return img;
+}
+
 function renderMovies(movies) {
   moviesBox.innerHTML = '';
   emptyMsg.hidden = movies.length > 0;
   for (const movie of movies) {
     const card = el('article', 'movie');
-    card.append(
-      el('span', 'no', movie.id),
+    const body = el('div', 'body');
+    body.append(
       el('h3', '', movie.title),
       el('p', 'by', movie.director ? `Dir. ${movie.director}` : ''),
       el('span', movie.genre ? 'genre' : 'genre none', movie.genre || '-'),
@@ -82,7 +94,8 @@ function renderMovies(movies) {
     del.addEventListener('click', () => removeMovie(movie));
     buttons.append(edit, del);
 
-    card.append(stats, buttons);
+    body.append(stats, buttons);
+    card.append(el('span', 'no', movie.id), posterNode(movie), body);
     moviesBox.append(card);
   }
 }
@@ -105,6 +118,22 @@ async function loadMovies() {
   }
 }
 
+function showPreview(src) {
+  if (src) {
+    posterPreview.src = src;
+    posterPreview.hidden = false;
+  } else {
+    posterPreview.removeAttribute('src');
+    posterPreview.hidden = true;
+  }
+}
+
+posterInput.addEventListener('change', () => {
+  const file = posterInput.files[0];
+  if (!file) return showPreview(null);
+  showPreview(URL.createObjectURL(file));
+});
+
 function startEdit(movie) {
   editingId = movie.id;
   formTitle.textContent = `Editar película #${movie.id}`;
@@ -112,6 +141,10 @@ function startEdit(movie) {
     form.elements[name].value = movie[name] ?? '';
   }
   saveBtn.textContent = 'Guardar cambios';
+  posterInput.value = '';
+  form.elements.remove_poster.checked = false;
+  showPreview(movie.poster ? movie.poster : null);
+  removePosterBox.hidden = !movie.poster;
   cancelBtn.hidden = false;
   form.elements.title.focus();
 }
@@ -119,6 +152,8 @@ function startEdit(movie) {
 function resetForm() {
   editingId = null;
   form.reset();
+  showPreview(null);
+  removePosterBox.hidden = true;
   formTitle.textContent = 'Nueva película';
   saveBtn.textContent = 'Guardar película';
   cancelBtn.hidden = true;
@@ -140,15 +175,14 @@ async function removeMovie(movie) {
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   formError.hidden = true;
-  const data = Object.fromEntries(new FormData(form));
+  const data = new FormData(form);
   const isEdit = editingId !== null;
   try {
     await request(
       isEdit ? `${API}/${editingId}` : API,
       {
         method: isEdit ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: data,
       },
       isEdit ? 'UPDATE' : 'CREATE',
     );

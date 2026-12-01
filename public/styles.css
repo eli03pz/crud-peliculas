@@ -246,17 +246,32 @@ input:focus-visible, textarea:focus-visible { outline-offset: 0; background: #ff
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
   background: var(--card);
   border: 3px solid var(--blue);
   border-radius: 108px 108px 10px 10px;
-  padding: 58px 16px 16px;
+  overflow: hidden;
   box-shadow: 5px 5px 0 var(--gold);
+}
+.poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: var(--blue-soft);
+  border-bottom: 3px solid var(--blue);
+}
+.poster.none {
+  display: grid;
+  place-items: center;
+  padding: 0 24px;
+  text-align: center;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  color: var(--blue);
 }
 .movie .no {
   position: absolute;
-  top: -20px;
+  top: 12px;
   left: 50%;
   transform: translateX(-50%);
   min-width: 46px;
@@ -271,6 +286,14 @@ input:focus-visible, textarea:focus-visible { outline-offset: 0; background: #ff
   font-family: var(--display);
   font-size: 1.3rem;
   line-height: 1;
+}
+.movie .body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 14px 16px 16px;
 }
 .movie h3 {
   font-size: 1.28rem;
@@ -313,3 +336,23 @@ input:focus-visible, textarea:focus-visible { outline-offset: 0; background: #ff
 .movie .buttons { display: flex; gap: 8px; margin-top: 14px; }
 
 .empty { color: #5b6786; margin: 0; }
+
+/* ---------- Campo de poster del formulario ---------- */
+
+.poster-field { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+#poster-preview {
+  flex: none;
+  width: 72px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 2px solid var(--blue);
+  border-radius: 36px 36px 4px 4px;
+  background: var(--blue-soft);
+}
+.poster-inputs { flex: 1; min-width: 0; }
+.poster-inputs label { margin-bottom: 4px; }
+input[type='file'] { padding: 5px; background: #fffdf6; font-size: 0.85rem; }
+.hint { margin: 0 0 8px; font-size: 0.8rem; color: #5b6786; }
+.check { display: flex; gap: 8px; align-items: center; margin: 0; }
+.check input { width: auto; margin: 0; accent-color: var(--blue); }
+[hidden] { display: none !important; }

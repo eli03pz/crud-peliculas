@@ -56,6 +56,19 @@
             <label>Sinopsis
               <textarea name="synopsis" rows="3" maxlength="500"></textarea>
             </label>
+            <div class="poster-field">
+              <img id="poster-preview" alt="" hidden />
+              <div class="poster-inputs">
+                <label>Póster
+                  <input name="poster" id="poster-input" type="file" accept="image/jpeg,image/png,image/webp" />
+                </label>
+                <p class="hint">JPG, PNG o WEBP, hasta 2 MB.</p>
+                <label id="remove-poster-box" class="check" hidden>
+                  <input type="checkbox" name="remove_poster" value="1" />
+                  Quitar el póster actual
+                </label>
+              </div>
+            </div>
             <p id="form-error" class="error" role="alert" hidden></p>
             <div class="actions">
               <button type="submit" id="save-btn" class="btn primary">Guardar película</button>
