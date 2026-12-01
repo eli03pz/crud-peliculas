@@ -3,84 +3,89 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Catálogo de Películas</title>
+    <title>Catálogo de películas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="top">
-      <div>
-        <h1>Catálogo de Películas</h1>
-        <p class="sub">CRUD REST conectado al EPN Event Manager</p>
-      </div>
-      <div class="hub-links">
-        <a href="http://localhost:3000/events" target="_blank" rel="noopener">Hub: /events</a>
-        <a href="http://localhost:3000/stats" target="_blank" rel="noopener">Hub: /stats</a>
+    <header class="marquee">
+      <div class="marquee-inner">
+        <h1>Catálogo de películas</h1>
+        <p class="lead">
+          Registra tus películas. Cada cambio se informa al Event Manager.
+        </p>
+        <nav class="hub-links" aria-label="Enlaces al Event Manager">
+          <a href="http://localhost:3000/events" target="_blank" rel="noopener">Ver eventos</a>
+          <a href="http://localhost:3000/stats" target="_blank" rel="noopener">Ver estadísticas</a>
+        </nav>
       </div>
     </header>
 
     <main class="layout">
-      <section class="card">
-        <h2 id="form-title">Nueva película</h2>
-        <form id="movie-form" novalidate>
-          <label>Título *
-            <input name="title" maxlength="150" required />
-          </label>
-          <label>Director
-            <input name="director" maxlength="100" />
-          </label>
-          <div class="row">
-            <label>Género
-              <input name="genre" maxlength="50" list="genres" />
-              <datalist id="genres">
-                <option>Acción</option><option>Comedia</option>
-                <option>Drama</option><option>Terror</option>
-                <option>Ciencia ficción</option><option>Animación</option>
-              </datalist>
+      <div class="side">
+        <section class="ticket" aria-labelledby="form-title">
+          <h2 id="form-title">Nueva película</h2>
+          <form id="movie-form" novalidate>
+            <label>Título
+              <input name="title" maxlength="150" required />
             </label>
-            <label>Año
-              <input name="year" type="number" min="1888" />
+            <label>Director
+              <input name="director" maxlength="100" />
             </label>
-            <label>Puntaje (0-10)
-              <input name="rating" type="number" min="0" max="10" step="0.1" />
+            <div class="row">
+              <label>Género
+                <input name="genre" maxlength="50" list="genres" />
+                <datalist id="genres">
+                  <option>Acción</option><option>Comedia</option>
+                  <option>Drama</option><option>Terror</option>
+                  <option>Ciencia ficción</option><option>Animación</option>
+                </datalist>
+              </label>
+              <label>Año
+                <input name="year" type="number" min="1888" />
+              </label>
+              <label>Puntaje
+                <input name="rating" type="number" min="0" max="10" step="0.1" placeholder="0 a 10" />
+              </label>
+            </div>
+            <label>Sinopsis
+              <textarea name="synopsis" rows="3" maxlength="500"></textarea>
             </label>
-          </div>
-          <label>Sinopsis
-            <textarea name="synopsis" rows="3" maxlength="500"></textarea>
-          </label>
-          <p id="form-error" class="error" role="alert" hidden></p>
-          <div class="actions">
-            <button type="submit" id="save-btn">Guardar</button>
-            <button type="button" id="cancel-btn" class="ghost" hidden>Cancelar edición</button>
-          </div>
-        </form>
+            <p id="form-error" class="error" role="alert" hidden></p>
+            <div class="actions">
+              <button type="submit" id="save-btn" class="btn primary">Guardar película</button>
+              <button type="button" id="cancel-btn" class="btn" hidden>Cancelar edición</button>
+            </div>
+          </form>
+        </section>
 
-        <h2>Actividad enviada al Hub</h2>
-        <ul id="activity" class="activity">
-          <li class="empty">Aún no se ha enviado ningún evento.</li>
-        </ul>
-      </section>
+        <section class="log" aria-labelledby="log-title">
+          <h2 id="log-title">Eventos enviados al Hub</h2>
+          <ul id="activity" class="activity">
+            <li class="empty">Aquí aparecerá cada evento que se envíe.</li>
+          </ul>
+        </section>
+      </div>
 
-      <section class="card">
+      <section class="board" aria-label="Películas registradas">
         <div class="toolbar">
-          <input id="search" type="search" placeholder="Buscar por título o director" />
-          <input id="genre-filter" type="search" placeholder="Género exacto" />
-          <button id="search-btn" type="button">Buscar</button>
+          <input id="search" type="search" placeholder="Buscar por título o director" aria-label="Buscar por título o director" />
+          <input id="genre-filter" type="search" placeholder="Género exacto" aria-label="Filtrar por género" />
+          <button id="search-btn" type="button" class="btn primary">Buscar</button>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th><th>Título</th><th>Director</th><th>Género</th>
-                <th>Año</th><th>Puntaje</th><th></th>
-              </tr>
-            </thead>
-            <tbody id="movies-body"></tbody>
-          </table>
-        </div>
-        <p id="empty-msg" class="empty" hidden>No hay películas para mostrar.</p>
+        <div id="movies" class="movies"></div>
+        <p id="empty-msg" class="empty" hidden>
+          Todavía no hay películas. Agrega la primera con el formulario.
+        </p>
       </section>
     </main>
 
     <script src="app.js"></script>
   </body>
 </html>
+

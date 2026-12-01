@@ -4,7 +4,8 @@ const form = document.getElementById('movie-form');
 const formTitle = document.getElementById('form-title');
 const formError = document.getElementById('form-error');
 const cancelBtn = document.getElementById('cancel-btn');
-const tbody = document.getElementById('movies-body');
+const moviesBox = document.getElementById('movies');
+const saveBtn = document.getElementById('save-btn');
 const emptyMsg = document.getElementById('empty-msg');
 const activity = document.getElementById('activity');
 const searchInput = document.getElementById('search');
@@ -44,39 +45,45 @@ async function request(url, options, label) {
   return body;
 }
 
-function cell(text) {
-  const td = document.createElement('td');
-  td.textContent = text ?? '';
-  return td;
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function stat(label, value) {
+  const box = el('div');
+  box.append(el('dt', '', label), el('dd', '', value ?? '-'));
+  return box;
 }
 
 function renderMovies(movies) {
-  tbody.innerHTML = '';
+  moviesBox.innerHTML = '';
   emptyMsg.hidden = movies.length > 0;
   for (const movie of movies) {
-    const tr = document.createElement('tr');
-    tr.append(
-      cell(movie.id),
-      cell(movie.title),
-      cell(movie.director),
-      cell(movie.genre),
-      cell(movie.year),
-      cell(movie.rating),
+    const card = el('article', 'movie');
+    card.append(
+      el('span', 'no', movie.id),
+      el('h3', '', movie.title),
+      el('p', 'by', movie.director ? `Dir. ${movie.director}` : ''),
+      el('span', movie.genre ? 'genre' : 'genre none', movie.genre || '-'),
     );
 
-    const actions = document.createElement('td');
-    actions.className = 'btns';
-    const edit = document.createElement('button');
-    edit.textContent = 'Editar';
-    edit.className = 'small ghost';
+    const stats = el('dl', 'stats');
+    stats.append(stat('Año', movie.year), stat('Puntaje', movie.rating));
+
+    const buttons = el('div', 'buttons');
+    const edit = el('button', 'btn small', 'Editar');
+    edit.type = 'button';
     edit.addEventListener('click', () => startEdit(movie));
-    const del = document.createElement('button');
-    del.textContent = 'Eliminar';
-    del.className = 'small danger';
+    const del = el('button', 'btn small danger', 'Eliminar');
+    del.type = 'button';
     del.addEventListener('click', () => removeMovie(movie));
-    actions.append(edit, del);
-    tr.append(actions);
-    tbody.append(tr);
+    buttons.append(edit, del);
+
+    card.append(stats, buttons);
+    moviesBox.append(card);
   }
 }
 
@@ -104,6 +111,7 @@ function startEdit(movie) {
   for (const name of ['title', 'director', 'genre', 'year', 'rating', 'synopsis']) {
     form.elements[name].value = movie[name] ?? '';
   }
+  saveBtn.textContent = 'Guardar cambios';
   cancelBtn.hidden = false;
   form.elements.title.focus();
 }
@@ -112,6 +120,7 @@ function resetForm() {
   editingId = null;
   form.reset();
   formTitle.textContent = 'Nueva película';
+  saveBtn.textContent = 'Guardar película';
   cancelBtn.hidden = true;
   formError.hidden = true;
 }
