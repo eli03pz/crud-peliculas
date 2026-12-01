@@ -39,6 +39,8 @@ module.exports = { createApp };
 
 if (require.main === module) {
   const port = process.env.PORT || 3001;
+  const seeded = require('./seed').seedIfEmpty();
+  if (seeded) console.log(`Se cargaron ${seeded} peliculas de ejemplo`);
   createApp().listen(port, () => {
     console.log(`CRUD de peliculas en http://localhost:${port}`);
     console.log(
