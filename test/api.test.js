@@ -169,3 +169,150 @@ test('JSON mal formado responde 400', async () => {
   });
   assert.equal(res.status, 400);
 });
+
+// ---------------------------------------------------------------- posters
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const PNG_1X1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+const uploaded = [];
+
+function form(fields, file) {
+  const body = new FormData();
+  for (const [key, value] of Object.entries(fields)) body.append(key, value);
+  if (file) {
+    body.append('poster', new Blob([file.data], { type: file.type }), file.name);
+  }
+  return body;
+}
+
+const uploadedPath = (poster) => path.join(PUBLIC_DIR, poster);
+
+after(() => {
+  for (const poster of uploaded) fs.rmSync(uploadedPath(poster), { force: true });
+});
+
+test('POST con poster guarda la imagen y la expone en poster', async () => {
+  const res = await fetch(base, {
+    method: 'POST',
+    body: form(
+      { title: 'Con poster' },
+      { data: PNG_1X1, type: 'image/png', name: 'p.png' },
+    ),
+  });
+  const movie = await res.json();
+  uploaded.push(movie.poster);
+
+  assert.equal(res.status, 201);
+  assert.match(movie.poster, /^uploads\/[\w-]+\.png$/);
+  assert.ok(fs.existsSync(uploadedPath(movie.poster)));
+  assert.equal(received[0].action, 'CREATE');
+});
+
+test('POST sin poster deja poster en null', async () => {
+  const res = await fetch(base, json('POST', { title: 'Sin poster' }));
+  assert.equal((await res.json()).poster, null);
+});
+
+test('un archivo que no es imagen responde 400 y no se guarda', async () => {
+  const res = await fetch(base, {
+    method: 'POST',
+    body: form(
+      { title: 'Archivo malo' },
+      { data: Buffer.from('hola'), type: 'text/plain', name: 'a.txt' },
+    ),
+  });
+  assert.equal(res.status, 400);
+  assert.equal(received.length, 0);
+});
+
+test('una imagen de mas de 2 MB responde 413', async () => {
+  const res = await fetch(base, {
+    method: 'POST',
+    body: form(
+      { title: 'Muy grande' },
+      { data: Buffer.alloc(2 * 1024 * 1024 + 1), type: 'image/png', name: 'g.png' },
+    ),
+  });
+  assert.equal(res.status, 413);
+});
+
+test('datos invalidos con poster no dejan el archivo en disco', async () => {
+  const before = fs.readdirSync(path.join(PUBLIC_DIR, 'uploads')).length;
+  const res = await fetch(base, {
+    method: 'POST',
+    body: form(
+      { title: '' },
+      { data: PNG_1X1, type: 'image/png', name: 'p.png' },
+    ),
+  });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  assert.equal(res.status, 400);
+  assert.equal(fs.readdirSync(path.join(PUBLIC_DIR, 'uploads')).length, before);
+});
+
+test('PUT reemplaza el poster y borra el anterior; remove_poster lo quita', async () => {
+  const created = await (
+    await fetch(base, {
+      method: 'POST',
+      body: form(
+        { title: 'Cambia poster' },
+        { data: PNG_1X1, type: 'image/png', name: 'a.png' },
+      ),
+    })
+  ).json();
+  const first = created.poster;
+
+  const replaced = await (
+    await fetch(`${base}/${created.id}`, {
+      method: 'PUT',
+      body: form(
+        { title: 'Cambia poster' },
+        { data: PNG_1X1, type: 'image/png', name: 'b.png' },
+      ),
+    })
+  ).json();
+  uploaded.push(replaced.poster);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  assert.notEqual(replaced.poster, first);
+  assert.equal(fs.existsSync(uploadedPath(first)), false);
+
+  const kept = await (
+    await fetch(`${base}/${created.id}`, json('PUT', { title: 'Cambia poster' }))
+  ).json();
+  assert.equal(kept.poster, replaced.poster);
+
+  const removed = await (
+    await fetch(`${base}/${created.id}`, {
+      method: 'PUT',
+      body: form({ title: 'Cambia poster', remove_poster: '1' }),
+    })
+  ).json();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(removed.poster, null);
+  assert.equal(fs.existsSync(uploadedPath(replaced.poster)), false);
+});
+
+test('DELETE borra el archivo del poster subido', async () => {
+  const created = await (
+    await fetch(base, {
+      method: 'POST',
+      body: form(
+        { title: 'Borrar poster' },
+        { data: PNG_1X1, type: 'image/png', name: 'a.png' },
+      ),
+    })
+  ).json();
+
+  await fetch(`${base}/${created.id}`, { method: 'DELETE' });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  assert.equal(fs.existsSync(uploadedPath(created.poster)), false);
+});

@@ -18,9 +18,16 @@ db.exec(`
     year INTEGER,
     rating REAL,
     synopsis TEXT,
+    poster TEXT,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
   )
 `);
+
+// Bases creadas antes de existir el poster: agrega la columna sin perder datos.
+const columns = db.prepare('PRAGMA table_info(movies)').all();
+if (!columns.some((column) => column.name === 'poster')) {
+  db.exec('ALTER TABLE movies ADD COLUMN poster TEXT');
+}
 
 module.exports = db;

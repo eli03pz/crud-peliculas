@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { sendEvent } = require('../eventClient');
+const { upload, posterPath, removePoster } = require('../upload');
 const { validateMovie, parseId } = require('../validation');
 
 const router = express.Router();
@@ -13,11 +14,14 @@ async function notifyHub(res, event) {
   res.set('X-Hub-Event', `${event.action}:${sent ? 'sent' : 'failed'}`);
 }
 
-function badRequest(res, errors) {
+/** Responde 400 y descarta el poster que ya se haya subido en esta peticion. */
+function badRequest(req, res, errors) {
+  if (req.file) removePoster(posterPath(req.file));
   return res.status(400).json({ error: 'Datos invalidos', details: errors });
 }
 
-function notFound(res, id) {
+function notFound(req, res, id) {
+  if (req.file) removePoster(posterPath(req.file));
   return res.status(404).json({ error: `No existe la pelicula con id ${id}` });
 }
 
@@ -45,11 +49,12 @@ router.get('/', async (req, res) => {
   await notifyHub(res, {
     action: 'QUERY',
     title: 'Consulta de peliculas',
-    description: q || genre
-      ? `Busqueda: ${[q && `texto "${q}"`, genre && `genero "${genre}"`]
-          .filter(Boolean)
-          .join(', ')}`
-      : 'Se listo el catalogo completo',
+    description:
+      q || genre
+        ? `Busqueda: ${[q && `texto "${q}"`, genre && `genero "${genre}"`]
+            .filter(Boolean)
+            .join(', ')}`
+        : 'Se listo el catalogo completo',
     payload: { q: q || null, genre: genre || null, results: movies.length },
   });
   res.json(movies);
@@ -58,10 +63,10 @@ router.get('/', async (req, res) => {
 // Consultar una -> QUERY
 router.get('/:id', async (req, res) => {
   const id = parseId(req.params.id);
-  if (!id) return badRequest(res, ['id debe ser un entero positivo']);
+  if (!id) return badRequest(req, res, ['id debe ser un entero positivo']);
 
   const movie = selectById.get(id);
-  if (!movie) return notFound(res, id);
+  if (!movie) return notFound(req, res, id);
 
   await notifyHub(res, {
     action: 'QUERY',
@@ -72,17 +77,18 @@ router.get('/:id', async (req, res) => {
   res.json(movie);
 });
 
-// Crear -> CREATE
-router.post('/', async (req, res) => {
+// Crear -> CREATE (JSON o multipart con el campo "poster")
+router.post('/', upload.single('poster'), async (req, res) => {
   const { errors, value } = validateMovie(req.body);
-  if (errors.length) return badRequest(res, errors);
+  if (errors.length) return badRequest(req, res, errors);
 
+  const poster = req.file ? posterPath(req.file) : null;
   const info = db
     .prepare(
-      `INSERT INTO movies (title, director, genre, year, rating, synopsis)
-       VALUES (@title, @director, @genre, @year, @rating, @synopsis)`,
+      `INSERT INTO movies (title, director, genre, year, rating, synopsis, poster)
+       VALUES (@title, @director, @genre, @year, @rating, @synopsis, @poster)`,
     )
-    .run(value);
+    .run({ ...value, poster });
   const movie = selectById.get(info.lastInsertRowid);
 
   await notifyHub(res, {
@@ -94,24 +100,33 @@ router.post('/', async (req, res) => {
   res.status(201).json(movie);
 });
 
-// Actualizar -> UPDATE
-router.put('/:id', async (req, res) => {
+// Actualizar -> UPDATE. Con "poster" reemplaza la imagen; con
+// remove_poster=1 la quita; sin ninguno la conserva.
+router.put('/:id', upload.single('poster'), async (req, res) => {
   const id = parseId(req.params.id);
-  if (!id) return badRequest(res, ['id debe ser un entero positivo']);
+  if (!id) return badRequest(req, res, ['id debe ser un entero positivo']);
 
   const current = selectById.get(id);
-  if (!current) return notFound(res, id);
+  if (!current) return notFound(req, res, id);
 
   const { errors, value } = validateMovie(req.body);
-  if (errors.length) return badRequest(res, errors);
+  if (errors.length) return badRequest(req, res, errors);
+
+  let poster = current.poster;
+  if (req.file) {
+    poster = posterPath(req.file);
+  } else if (['1', 'true'].includes(String(req.body.remove_poster))) {
+    poster = null;
+  }
 
   db.prepare(
     `UPDATE movies
         SET title=@title, director=@director, genre=@genre, year=@year,
-            rating=@rating, synopsis=@synopsis,
+            rating=@rating, synopsis=@synopsis, poster=@poster,
             updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
       WHERE id=@id`,
-  ).run({ ...value, id });
+  ).run({ ...value, poster, id });
+  if (poster !== current.poster) removePoster(current.poster);
   const movie = selectById.get(id);
 
   await notifyHub(res, {
@@ -126,12 +141,13 @@ router.put('/:id', async (req, res) => {
 // Eliminar -> DELETE
 router.delete('/:id', async (req, res) => {
   const id = parseId(req.params.id);
-  if (!id) return badRequest(res, ['id debe ser un entero positivo']);
+  if (!id) return badRequest(req, res, ['id debe ser un entero positivo']);
 
   const movie = selectById.get(id);
-  if (!movie) return notFound(res, id);
+  if (!movie) return notFound(req, res, id);
 
   db.prepare('DELETE FROM movies WHERE id = ?').run(id);
+  removePoster(movie.poster);
 
   await notifyHub(res, {
     action: 'DELETE',

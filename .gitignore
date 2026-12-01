@@ -4,5 +4,7 @@ data/*.sqlite
 data/*.sqlite-journal
 data/*.sqlite-wal
 data/*.sqlite-shm
+public/uploads/*
+!public/uploads/.gitkeep
 *.log
 .vscode/

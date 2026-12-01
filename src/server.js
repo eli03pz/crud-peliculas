@@ -22,6 +22,12 @@ function createApp() {
     if (err.type === 'entity.too.large') {
       return res.status(413).json({ error: 'El cuerpo es demasiado grande' });
     }
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ error: 'El poster supera los 2 MB' });
+    }
+    if (err.code === 'INVALID_IMAGE' || err.name === 'MulterError') {
+      return res.status(400).json({ error: err.message });
+    }
     console.error(err);
     res.status(500).json({ error: 'Error interno del servidor' });
   });
