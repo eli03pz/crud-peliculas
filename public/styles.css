@@ -41,14 +41,15 @@ h1, h2, h3 {
   margin: 28px auto 0;
   padding: 0 16px;
 }
+/* Radio fijo: el arco no depende del alto de la caja, asi nunca corta el titulo. */
 .marquee-inner {
   position: relative;
   text-align: center;
   background: var(--card);
   border: 5px solid var(--blue);
   border-bottom: 0;
-  border-radius: 999px 999px 0 0;
-  padding: 56px 40px 28px;
+  border-radius: 150px 150px 0 0;
+  padding: 72px 48px 28px;
 }
 .marquee-inner::before {
   content: '';
@@ -56,11 +57,11 @@ h1, h2, h3 {
   inset: 12px 12px 0;
   border: 7px dotted var(--gold);
   border-bottom: 0;
-  border-radius: 999px 999px 0 0;
+  border-radius: 136px 136px 0 0;
   pointer-events: none;
 }
 .marquee h1 {
-  font-size: clamp(2.2rem, 7vw, 4rem);
+  font-size: clamp(2rem, 6vw, 3.6rem);
   line-height: 1.02;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -101,7 +102,7 @@ h1, h2, h3 {
 .layout { padding-top: 36px; }
 @media (max-width: 880px) {
   .layout { grid-template-columns: 1fr; padding: 28px 16px 40px; }
-  .marquee-inner { padding: 64px 20px 22px; }
+  .marquee-inner { padding: 72px 20px 22px; }
 }
 .side { display: grid; gap: 28px; }
 
